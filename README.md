@@ -1,3 +1,6 @@
+## Transparency Note
+Built with AI assistance and tested on a physical PSP-1000 running ARK-4.
+
 # Custom Assets Guide
 
 Drop these three PNG files alongside `EBOOT.PBP` on your PSP at `ms0:/PSP/GAME/DeskPet/`:
