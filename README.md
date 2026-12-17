@@ -1,5 +1,189 @@
-## Transparency Note
+# PSP Desk Pet
+
+PSP Desk Pet is a PSP homebrew app that mirrors the activity of a Windows PC.
+The Windows server detects the active app, idle time, unread Discord badge, and
+weather, then the PSP displays the matching pet pose and HUD.
+
 Built with AI assistance and tested on a physical PSP-1000 running ARK-4.
+
+## What You Need
+
+- A PSP with custom firmware/homebrew support, such as ARK-4
+- A Windows PC for the activity server
+- The PSP and PC connected to the same Wi-Fi network
+- A Memory Stick for the PSP application and assets
+- An internet connection on the PC for weather data
+
+Optional for building the app from source:
+
+- Linux or WSL
+- PSP SDK toolchain and PSPLINK-compatible build tools
+- `psp-pkg-config`, SDL2, and SDL2_image for PSP
+
+## Quick Start
+
+1. Start the Windows server.
+2. Find the PC's IPv4 address from the server output.
+3. Replace `PC_IP` in `main.c` with that address.
+4. Build `EBOOT.PBP`.
+5. Copy `EBOOT.PBP` and the PNG assets to
+   `ms0:/PSP/GAME/DeskPet/`.
+6. Connect the PSP to the same Wi-Fi network and start the app.
+
+## 1. Set Up the Windows Server
+
+The server is Windows-only because it reads Windows active-window titles and
+idle input time.
+
+From PowerShell, in the repository directory:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+py -m pip install -r requirements.txt
+py desk_pet_server.py
+```
+
+Keep this terminal open while using the PSP. The server listens on TCP port
+`8765`. It prints URLs such as:
+
+```text
+LAN (Wi-Fi): http://192.168.1.42:8765
+```
+
+The first IP listed is usually the address to use. If the PC has multiple
+network adapters, use the address for the adapter currently connected to the
+same network as the PSP.
+
+Test the server from a browser or PowerShell:
+
+```powershell
+Invoke-RestMethod http://192.168.1.42:8765
+```
+
+Example output:
+
+```json
+{
+  "state": "coding",
+  "app": "Visual Studio Code",
+  "weather": "72F Clear",
+  "discord": 0,
+  "idle": 12
+}
+```
+
+If another process already uses port `8765`, change `PORT` in
+`desk_pet_server.py` and the matching `PC_PORT` in `main.c`.
+
+### Customize the Server
+
+Open `desk_pet_server.py` and adjust these values near the top:
+
+```python
+LAT, LON = 40.7128, -74.0060  # Your latitude and longitude
+TEMP_UNIT = "fahrenheit"       # "fahrenheit" or "celsius"
+IDLE_SECONDS_THRESHOLD = 180   # 3 minutes before sleeping
+```
+
+The weather is provided by Open-Meteo and does not require an API key. The
+keywords under `APP_RULES` determine which pet pose is used for an application.
+Add window-title keywords for programs you use, for example:
+
+```python
+"gaming": ["steam", "your-game-name"],
+"coding": ["vscode", "pycharm"],
+```
+
+The Discord unread badge is detected from Discord window titles. Discord must
+be running for this status to be reported.
+
+### Windows Firewall
+
+If the PSP cannot reach the PC, allow Python through the Windows Defender
+Firewall for private networks:
+
+1. Open **Windows Security**.
+2. Open **Firewall & network protection**.
+3. Select **Allow an app through firewall**.
+4. Allow `Python` on **Private** networks.
+
+Alternatively, create an inbound rule for TCP port `8765`. Do not expose this
+server to the public internet.
+
+## 2. Configure the PSP
+
+Set the PC address in `main.c`:
+
+```c
+#define PC_IP   "192.168.1.42"
+#define PC_PORT 8765
+```
+
+Use the LAN IPv4 address printed by `desk_pet_server.py`, not `127.0.0.1`,
+`localhost`, or the address of the internet-facing router. If the Wi-Fi network
+uses DHCP and the PC address changes, update `PC_IP` and rebuild.
+
+## 3. Build `EBOOT.PBP`
+
+You need a working PSP SDK toolchain. With the PSP SDK environment variables
+configured, run in the repository directory:
+
+```bash
+make clean
+make
+```
+
+The build should produce `EBOOT.PBP`. If `psp-config`,
+`psp-pkg-config`, or the PSP build libraries are not found, the PSP SDK or
+toolchain has not been added to your shell environment.
+
+For the common toolchain layout, install the PSP SDK first, then make sure
+environment setup for your distribution or build shell makes these commands
+available:
+
+```bash
+psp-config --pspsdk-path
+psp-pkg-config --cflags SDL2_image sdl2
+psp-pkg-config --libs SDL2_image sdl2
+```
+
+Use a current PSP development environment that provides the PSP SDL2_image
+and networking libraries used by this project.
+
+## 4. Install on the PSP
+
+Create this folder on the Memory Stick:
+
+```text
+ms0:/PSP/GAME/DeskPet/
+```
+
+Copy these files into that folder:
+
+```text
+EBOOT.PBP
+bg.png
+pet_sheet.png
+pet_sheet_2.png
+```
+
+The PNG files are optional. If they are not present, the app will still run,
+but the selected background or sprite will not display. The project does not
+include copyrighted character sprites or the default PNG assets.
+
+Then run **Desk Pet** from the PSP XMB under **Game**.
+
+## 5. First Launch
+
+1. Start `desk_pet_server.py` on the PC.
+2. Make sure both devices are on the same LAN.
+3. Launch the app on the PSP.
+4. Approve the PSP Wi-Fi connection if prompted.
+5. If the PC is unreachable, the pet shows the "PC Unreachable" pose.
+
+The app polls the server approximately every three seconds. Status changes
+may take a few seconds to appear.
 
 # Custom Assets Guide
 
