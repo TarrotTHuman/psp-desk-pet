@@ -1,0 +1,18 @@
+# PSP build artifacts
+psp/*.o
+psp/*.elf
+psp/*.prx
+psp/PARAM.SFO
+psp/EBOOT.PBP
+
+# Python
+server/__pycache__/
+*.pyc
+.venv/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Optional local personal assets
+assets/*.png
