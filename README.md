@@ -126,30 +126,64 @@ uses DHCP and the PC address changes, update `PC_IP` and rebuild.
 
 ## 3. Build `EBOOT.PBP`
 
-You need a working PSP SDK toolchain. With the PSP SDK environment variables
-configured, run in the repository directory:
+The simplest Windows setup is Ubuntu on WSL with the prebuilt PSPDEV toolchain;
+Docker is not required. Run the following in the Ubuntu terminal (not
+PowerShell). These commands are for Ubuntu 24.04 on an x86-64 PC; for a
+different OS or architecture, choose the matching archive on the
+[PSPDEV releases page](https://github.com/pspdev/pspdev/releases).
 
-```bash
-make clean
-make
-```
+1. Install the host tools and libraries:
 
-The build should produce `EBOOT.PBP`. If `psp-config`,
-`psp-pkg-config`, or the PSP build libraries are not found, the PSP SDK or
-toolchain has not been added to your shell environment.
+   ```bash
+   sudo apt update
+   sudo apt install -y build-essential pkgconf libmpc3
+   ```
 
-For the common toolchain layout, install the PSP SDK first, then make sure
-environment setup for your distribution or build shell makes these commands
-available:
+2. Download and unpack PSPDEV in your Linux home directory:
 
-```bash
-psp-config --pspsdk-path
-psp-pkg-config --cflags SDL2_image sdl2
-psp-pkg-config --libs SDL2_image sdl2
-```
+   ```bash
+   cd ~
+   wget https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz
+   tar -xzf pspdev-ubuntu-latest-x86_64.tar.gz
+   ```
 
-Use a current PSP development environment that provides the PSP SDL2_image
-and networking libraries used by this project.
+3. Add PSPDEV to your shell environment. Run this once to persist the settings,
+   then reload them:
+
+   ```bash
+   echo 'export PSPDEV="$HOME/pspdev"' >> ~/.bashrc
+   echo 'export PATH="$PSPDEV/bin:$PATH"' >> ~/.bashrc
+   source ~/.bashrc
+   ```
+
+4. Install the PSP SDL libraries required by this project:
+
+   ```bash
+   psp-pacman -Sy
+   psp-pacman -S sdl2 sdl2-image
+   ```
+
+5. In Ubuntu, change to the directory containing this repository, then verify
+   the SDK and libraries and build:
+
+   ```bash
+   cd /mnt/c/path/to/psp-desk-pet
+   psp-config --pspsdk-path
+   psp-pkg-config --cflags SDL2_image sdl2
+   psp-pkg-config --libs SDL2_image sdl2
+   make clean
+   make
+   ```
+
+   For example, `C:\psp-desk-pet` in Windows is `/mnt/c/psp-desk-pet` in WSL.
+   Keep the repository in a path you can access from Ubuntu.
+
+The build produces `EBOOT.PBP`. If you prefer to build the toolchain from
+source, follow the [PSPDEV installation instructions](https://github.com/pspdev/pspdev#installation-from-source).
+If a command is missing, check that `PSPDEV` points to the extracted directory,
+`PSPDEV/bin` is on `PATH`, and both SDL packages installed successfully. If
+`psp-gcc` reports that `libmpc.so.3` is missing, install it with
+`sudo apt install libmpc3`.
 
 ## 4. Install on the PSP
 
